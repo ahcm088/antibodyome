@@ -6,7 +6,7 @@
 [![R >= 4.1](https://img.shields.io/badge/R-%3E%3D%204.1-blue.svg)](https://cran.r-project.org/)
 <!-- badges: end -->
 
-R tools for antigen-set comparisons on protein arrays. Version 1.0.2.
+R tools for antigen-set comparisons on protein arrays. Version 1.0.3.
 Assign sets without inspecting case labels. Process cohorts separately and
 check whether cases and controls can reasonably exchange labels within
 each block. Recorded order, batch and collection can defeat that assumption.

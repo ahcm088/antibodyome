@@ -1,3 +1,18 @@
+# antibodyome 1.0.3
+
+* Count ties toward the permutation p-value in `kernel_test()`. The observed
+  statistic comes from a one-column solve and the permuted ones from a
+  k-column solve, so a mathematically exact tie could differ in the last bits
+  once the BLAS dispatches by shape. A design whose strata pin the outcome
+  then returned the smallest attainable p-value instead of 1, which is
+  anticonservative in the worst direction: maximal evidence where the design
+  supports none. The guard matches the one `blocked_test()` has always
+  carried. Multi-platform checking found it on Linux; Windows and macOS were
+  unaffected, as their BLAS returns the same bits for both shapes. The
+  analysis functions that carry the main inference never had the defect.
+  Verified against the frozen reference code on the archived cohorts: all 23
+  parity checks remain identical bit for bit.
+
 # antibodyome 1.0.2
 
 * Document what the experimental label on `test_panels_joint()` and

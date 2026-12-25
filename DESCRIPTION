@@ -1,6 +1,6 @@
 Package: antibodyome
 Title: Statistical Methods for Autoantibody Array Data
-Version: 1.0.2
+Version: 1.0.3
 Authors@R:
     person("Alexandre Henrique Carvalho", "Marques",
            email = "alexandre.marques.088@ufrn.edu.br",

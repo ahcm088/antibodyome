@@ -76,7 +76,12 @@ test_that("term annotation is carried through when the sets have it", {
 
 test_that("strata that pin the outcome leave nothing to permute", {
     # when each stratum is wholly one group, every permutation returns the
-    # same outcome, so the statistic is never exceeded and p must be 1
+    # same outcome, so the statistic is never exceeded and p must be 1.
+    #
+    # This is the test that catches a lost tie. It bites only where the BLAS
+    # returns different last bits for the one-column and the k-column solve,
+    # which happened on Linux and not on Windows or macOS, so a green run
+    # here does not mean the tolerance in `kernel_one()` is unnecessary.
     Z <- calls_matrix()
     y <- rep(c(1, 0), each = 30)
     res <- kernel_test(Z, two_sets, y, strata = factor(y), stages = 99,

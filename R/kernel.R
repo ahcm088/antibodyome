@@ -272,8 +272,15 @@ kernel_one <- function(idx, seed, Z, z, y, strata_idx, Cmat, w, B, Ttot,
         }, numeric(n))
         Yp <- qr.resid(qrH, Yp)
         V <- crossprod(A, Yp)
-        cs <- cs + sum(colSums(V^2) >= Qs0)
-        cb <- cb + sum(colSums(V)^2 >= Qb0)
+        # Ties must count toward the p-value or the test is anticonservative.
+        # The observed statistic comes from a one-column solve and the
+        # permuted ones from a k-column solve, so a mathematically exact tie
+        # can differ in the last bits once the BLAS dispatches by shape. Do
+        # not drop the tolerance: without it a design whose strata pin the
+        # outcome returns the smallest attainable p-value instead of 1, which
+        # is what `blocked_one()` guards against for the same reason.
+        cs <- cs + sum(colSums(V^2) >= Qs0 - 1e-10 * max(1, Qs0))
+        cb <- cb + sum(colSums(V)^2 >= Qb0 - 1e-10 * max(1, Qb0))
         done <- done + k
     }
     data.frame(n_antigens = length(idx),
