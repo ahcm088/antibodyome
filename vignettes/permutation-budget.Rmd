@@ -1,0 +1,155 @@
+---
+title: "Planning a permutation budget and reading precision"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Planning a permutation budget and reading precision}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+options(width = 84)
+library(antibodyome)
+```
+
+A permutation test compares the observed statistic against the statistic
+under relabellings. If every admissible relabelling can be enumerated, the
+p-value is exact. Otherwise a finite number of random draws stands in for
+the whole set, and the answer carries sampling error of its own, on top of
+everything else.
+
+This vignette is about choosing that number before testing, and about
+reading what the package reports afterwards. The short version: there are
+two different floors, they differ by an order of magnitude, and the one
+almost everyone plans for is the wrong one.
+
+## Can the design be enumerated?
+
+```{r allocations}
+x <- antibodyome_example
+sizes <- table(x$metadata$batch)
+cases <- tapply(x$metadata$group, x$metadata$batch, sum)
+rbind(size = sizes, cases = cases)
+format(prod(choose(sizes, cases)), big.mark = ",")
+```
+
+Four blocks of twelve with six cases each give more than seven hundred
+billion relabellings. Enumeration is out. Note how fast this grows: blocks
+of eight with four cases give 4,900, which enumerates instantly, and that
+is the whole difference between an exact answer and an approximate one.
+
+Resist the temptation to shrink a cohort until it enumerates. Choosing
+which sera to keep after seeing the data is a far worse problem than Monte
+Carlo error.
+
+## Two floors, not one
+
+```{r budget}
+permutation_budget(n_sets = 5, representations = 2)
+```
+
+`minimum_B` is the floor for a *point* value to reach the first Holm cutoff
+at all. With `r permutation_budget(5, 2)$hypotheses` hypotheses the
+smallest adjusted value needs a raw p below
+`r format(permutation_budget(5, 2)$first_cutoff)`, and with B draws the
+smallest attainable raw p is 1/(B+1). Below that floor no rejection is
+arithmetically possible, whatever the data say, and `test_panels()` warns
+about it.
+
+`zero_hit_B` is the floor for the *simultaneous upper bound* to reach the
+same cutoff, in the most favourable case of no exceedances at all. It is
+the budget at which a rejection can be certified rather than merely
+observed. The two differ by roughly sevenfold here, and the gap widens with
+the family.
+
+Almost all of the useful planning happens between those two numbers. A
+budget above the first and below the second produces rejections you cannot
+resolve, which is a legitimate position to be in as long as it is reported
+as such.
+
+## Combining components is free; widening them is not
+
+The joint test puts one hypothesis per panel, combining the two scores and
+the two representations behind a union bound with a multiplier of four.
+Fewer hypotheses mean a looser Holm cutoff, but the union multiplier
+tightens what the bound must reach. These cancel exactly:
+
+```{r union}
+rbind(components = permutation_budget(5, 2),
+      joint = permutation_budget(5, 2, union = TRUE))
+```
+
+`minimum_B` falls, because the point value faces a looser cutoff.
+`zero_hit_B` does not move at all. Combining components into one hypothesis
+is free as far as certification is concerned.
+
+Widening the set of components is a different matter. Suppose the two
+scores were replaced by a grid of eight convex combinations of them, in the
+manner of an adaptive set test:
+
+```{r widen}
+rbind(two_scores = permutation_budget(5, 2, union = TRUE),
+      eight_point_grid = permutation_budget(5, 2, scores = 8, union = TRUE))
+```
+
+The hypotheses are unchanged and the resolved floor rises by about a
+factor of five. Four of that is the component count; the rest comes from
+splitting the confidence allocation across four times as many tail
+probabilities. For ten panels the same arithmetic moves the floor from
+5,899 draws to 28,041.
+
+That is not a hypothetical. A registered comparison of the two designs
+found that the grid bought at most four percentage points of detection, and
+only where the effects shared a direction; it lost comparable ground where
+they opposed one another, and under complete enumeration it lost outright.
+Run at a budget of 9,999 draws, below its own floor of 28,041, it certified
+nothing at all. Width in a union is paid for in draws, and the price is
+worth checking before the design is fixed rather than after.
+
+## What enumeration buys
+
+On a design small enough to enumerate, the exact answer and a modest number
+of draws agree on the decision and not on the number:
+
+```{r exact}
+small <- simulate_antibodyome(n = 16, p = 24, effect = 2.5, seed = 7)
+sets <- list(first = paste0("P", 1:6), second = paste0("P", 7:12),
+             third = paste0("P", 13:18))
+ex <- test_panels(small, sets, "group", "batch", method = "exact",
+                  measure = "ranks")
+mc <- test_panels(small, sets, "group", "batch", measure = "ranks", B = 999)
+cbind(ex$results[c("set", "score")],
+      exact_p = ex$results$p, mc_p = mc$results$p,
+      exact_precision = ex$results$precision,
+      mc_precision = mc$results$precision)
+```
+
+The enumerated p for the detected set is a specific fraction of 4,900
+relabellings. The Monte Carlo value is 1/1000, the smallest the budget can
+produce, which looks more extreme than the truth. Prefer enumeration
+whenever the design permits it, and treat the enumerated answer as the
+reference when both are available, never the larger budget.
+
+## The one rule
+
+```{r joint}
+panels <- antibodyome_panels[c("secretory", "cytoskeletal", "nuclear")]
+test_panels_joint(x, panels, "group", "batch", method = "monte_carlo",
+                  B = 9999)
+```
+
+The budget is fixed before the test and never adjusted afterwards. In
+particular, never increase it because a decision came back unresolved, and
+never stop increasing it because one came back rejected. Either turns the
+budget into a stopping rule, and the reported error rate stops meaning
+anything. The precision flag exists so that an unresolved decision can be
+reported honestly, not so that it can be chased away.
+
+Two cautions specific to the output above. The joint test is marked
+experimental, and it inherits whatever the representations it combines are
+sensitive to: `nuclear` is rejected here because the relative-intensity
+channel rejects it, for the compositional reason set out in
+`vignette("relative-intensity")`, and pooling the channels into one number
+conceals which of them objected. Combining is not a defence against a
+misleading representation. It is a way of paying for both at once.

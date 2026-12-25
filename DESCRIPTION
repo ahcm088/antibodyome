@@ -1,0 +1,51 @@
+Package: antibodyome
+Title: Statistical Methods for Autoantibody Array Data
+Version: 1.0.2
+Authors@R:
+    person("Alexandre Henrique Carvalho", "Marques",
+           email = "alexandre.marques.088@ufrn.edu.br",
+           role = c("aut", "cre"))
+Description: Import and inspect serum-by-probe experiments, assess measurement
+    quality, compare normalizations and summarise reactivity and signal
+    diversity. Describe shared targets, accumulation and sample dissimilarity.
+    Compare prespecified antigen sets using
+    blocked permutation tests of binary reactivity and continuous ranks
+    with fixed Monte Carlo budgets or exact enumeration for small designs.
+    Test panels jointly across scores and representations with experimental
+    tie handling and simultaneous bounds for the enumerated result.
+    Inspect within-block variation and probe contributions to burden
+    and SKAT, plan permutation budgets and audit uncertainty in adjusted
+    decisions. Compare relative log-intensity profiles after removing a
+    common additive shift within each serum and panel.
+    Run a prespecified marginal analysis with design checks and explicit
+    abstention when support or a permutation budget is missing.
+    Includes cross-cohort conjunction tests with family-wise correction,
+    gene ontology partitions, count models, exploratory coordination
+    diagnostics and legacy score tests for reproduction.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+URL: https://github.com/ahcm088/antibodyome
+BugReports: https://github.com/ahcm088/antibodyome/issues
+Depends:
+    R (>= 4.1.0)
+Imports:
+    graphics,
+    MASS,
+    parallel,
+    stats,
+    utils
+Suggests:
+    ggplot2 (>= 3.4.0),
+    vegan,
+    SummarizedExperiment,
+    testthat (>= 3.0.0),
+    AnnotationDbi,
+    GO.db,
+    org.Hs.eg.db,
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+Config/testthat/edition: 3

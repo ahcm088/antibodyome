@@ -1,0 +1,22 @@
+## R supplies `meta` from the DESCRIPTION when it reads this file. Fall back
+## to the installed version so the file also works when read directly.
+version <- if (!is.null(meta$Version)) meta$Version else
+    as.character(utils::packageVersion("antibodyome"))
+
+citHeader(paste(
+  "To cite antibodyome in publications, cite the software.",
+  "A manuscript describing the methods is in preparation;",
+  "please check for a published reference before citing this entry."))
+
+bibentry(
+  bibtype  = "Manual",
+  title    = "{antibodyome}: Statistical Methods for Autoantibody Array Data",
+  author   = person("Alexandre Henrique Carvalho", "Marques"),
+  year     = "2026",
+  note     = paste("R package version", version),
+  url      = "https://github.com/ahcm088/antibodyome",
+  textVersion = paste0(
+    "Marques, A. H. C. (2026). antibodyome: Statistical Methods for ",
+    "Autoantibody Array Data. R package version ", version, ". ",
+    "https://github.com/ahcm088/antibodyome")
+)

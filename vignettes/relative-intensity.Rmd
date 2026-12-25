@@ -1,0 +1,146 @@
+---
+title: "Two representations, and why the choice is not innocent"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Two representations, and why the choice is not innocent}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+options(width = 84)
+library(antibodyome)
+```
+
+The same array can be summarised in two ways, and this package carries both
+because neither is sufficient.
+
+**Calls.** Each probe gets a location and a spread from the cohort, each
+serum is centred on its own median, and a reaction is declared when the
+standardised value exceeds a threshold. The result is a binary matrix: this
+serum did or did not react to this antigen.
+
+**Relative intensity.** Each serum is centred on its own median on the raw
+log scale, and the centred values are ranked within each probe across sera.
+Nothing is thresholded, so a shift too small to be called is still visible
+as a change in ordering.
+
+Both are functions of the measurements alone. Neither looks at the case
+labels, which is what lets the permutation test treat them as fixed. But
+both are *relative*, and that is where the trouble lives. This vignette
+shows two specific ways the choice can mislead, using the shipped
+`antibodyome_example`.
+
+```{r data}
+x <- antibodyome_example
+g <- x$metadata$group
+```
+
+## The reference population absorbs the signal
+
+A reaction is defined by distance from a reference. If patients are in the
+reference, their reactivity widens the very spread they are measured
+against.
+
+```{r reference}
+sec <- which(x$annotation$symbol %in% antibodyome_panels$secretory)
+whole <- call_reactivity(x$intensities, seq_len(nrow(x$intensities)),
+                         threshold = 3)
+controls <- call_reactivity(x$intensities, which(g == 0L), threshold = 3)
+
+c(whole_cohort = median(whole$scale[sec]),
+  controls_only = median(controls$scale[sec]))
+```
+
+The per-probe spread on the secretory panel is half again as large when the
+cases help set it. That propagates straight into the calls:
+
+```{r reference-calls}
+rate <- function(r) tapply(rowMeans(r$calls[, sec]), g, mean)
+rbind(whole_cohort = rate(whole), controls_only = rate(controls))
+c(whole_cohort = sum(whole$calls[, sec]),
+  controls_only = sum(controls$calls[, sec]))
+```
+
+The planted reactivity is identical in both columns; only the yardstick
+changed. Counting against a reference that includes the patients finds 121
+reactions where counting against controls alone finds 193, and the case
+rate falls from about 41% to about 27%.
+
+This is the mechanism by which a response shared by many patients can
+become unexceptional, and in the limit invisible, in an outlier count. The
+more patients share a response, the less extreme it looks. Nothing is wrong
+with either column; what is wrong is reporting one without saying which
+reference produced it.
+
+## A quiet panel can move because another panel moved
+
+Centring each serum on its own median means a panel's relative position
+depends on what happened elsewhere on the array. Cases here react more
+often overall:
+
+```{r richness}
+tapply(whole$richness, g, median)
+```
+
+Their median therefore sits higher, and every panel they did *not* react to
+is pushed down relative to it. The `nuclear` antigens carry no planted
+difference in reactivity rate at all. On the raw scale the two groups sit
+within a twentieth of a log unit of each other, the cases marginally lower:
+
+```{r nuclear-raw}
+nuc <- which(x$annotation$symbol %in% antibodyome_panels$nuclear)
+tapply(rowMeans(x$intensities[, nuc]), g, mean)
+```
+
+After the within-serum centring that the relative-intensity representation
+performs, they no longer match:
+
+```{r nuclear-centred}
+centred <- x$intensities - apply(x$intensities, 1, median)
+tapply(rowMeans(centred[, nuc]), g, mean)
+```
+
+The cases' nuclear panel now sits well below their own median, while the
+controls' sits at it. The panel looks depleted in cases, and it is not: the
+rest of the array rose. A blocked test on the two representations reaches
+opposite conclusions about it, and both are correct about what they
+measure:
+
+```{r nuclear-test}
+fit <- test_panels(x, antibodyome_panels["nuclear"], group = "group",
+                   strata = "batch", measure = "both", B = 9999)
+fit$results[c("measure", "score", "p", "holm", "precision")]
+```
+
+The calls channel finds nothing, as planted. The relative-intensity channel
+rejects, with resolved precision, for a panel that was constructed with no
+effect in it. The rejection is not a false positive in the statistical
+sense: the labels genuinely are not exchangeable for the relative position
+of this panel. It is a true answer to a question about composition, easily
+mistaken for an answer about the nuclear antigens.
+
+## What follows for practice
+
+Declare the representation before testing, and say which one. Reporting
+whichever of the two rejected is the same error as reporting whichever
+threshold rejected; the package will compute both for you and it will not
+choose.
+
+If you report both, pay for both. `measure = "both"` puts all of them in
+one Holm family rather than adjusting each channel separately:
+
+```{r family}
+both <- test_panels(x, antibodyome_panels, group = "group",
+                    strata = "batch", measure = "both", B = 9999)
+unique(both$results$tests)
+both$budget
+```
+
+When the two channels disagree, do not treat the disagreement as noise to
+be resolved by picking a winner. Look at what separates them: the richness
+difference above, the per-serum medians, and `offset_check()` and
+`profile_test()` for whether a panel differs beyond a common additive
+shift. A disagreement of this kind is usually the most informative thing on
+the page.

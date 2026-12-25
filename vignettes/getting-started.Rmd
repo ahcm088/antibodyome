@@ -1,0 +1,156 @@
+---
+title: "From an array to a defensible panel claim"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From an array to a defensible panel claim}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+options(width = 84)
+library(antibodyome)
+```
+
+A protein array prints purified antigens as spots on a slide. Serum is
+applied, antibodies bind what they recognise, and a scanner records a
+fluorescence intensity for every spot. One spot is one probe, and a probe
+measures one antigen. The result is a matrix of sera by probes, which this
+package stores together with its sample and probe annotation.
+
+This vignette walks one analysis from that matrix to a claim about a
+prespecified set of antigens, and stops at each point where the analysis
+could go wrong. It uses `antibodyome_example`, simulated data shipped with
+the package; no participant contributed to it.
+
+## What is in the object
+
+```{r object}
+x <- antibodyome_example
+summary(x)
+```
+
+Forty antigens sit on sixty probes, because the first twenty antigens are
+printed twice. That matters: a set of eight antigens is not a set of eight
+columns, and the test reports the matched antigens and the matched probes
+separately so the difference stays visible.
+
+The design is forty-eight sera in four batches, with cases and controls
+balanced six against six inside every batch.
+
+```{r design}
+with(x$metadata, table(batch, group))
+```
+
+That balance is not cosmetic. The test asks whether the case and control
+labels could be exchanged within each batch. A batch holding only cases
+contributes nothing, and a design where batch predicts group cannot support
+the question at all.
+
+## Decide what counts as a reaction
+
+A serum's intensities carry a serum-specific offset: some samples are
+brighter throughout. Centring each serum on its own median removes it. The
+scale comes from each probe's median absolute deviation across the cohort,
+floored so that an unusually quiet probe cannot manufacture reactivity out
+of rounding.
+
+```{r calls}
+r <- call_reactivity(x$intensities, seq_len(nrow(x$intensities)),
+                     threshold = 3)
+mean(r$calls)
+r$n_floored
+```
+
+About one spot in ten is called reactive, and the floor bound the scale for
+`r r$n_floored` probes. Both numbers are worth reporting. A threshold of
+three deviations is a convention, not a measurement, and moving it moves
+every result downstream.
+
+Note what the reference population is here: the whole cohort, patients
+included. That is a choice with consequences, and the companion vignette
+`vignette("relative-intensity")` shows what it costs.
+
+## State the sets before looking
+
+```{r panels}
+lengths(antibodyome_panels)
+```
+
+The sets were fixed before any test ran. Two deserve comment. `overlapping`
+shares antigens with `secretory` and `cytoskeletal`, so the three are not
+independent hypotheses; the correction below treats them as one family
+anyway, which is conservative but does not undo the dependence. `absent`
+contains antigens that are not on this array at all, and it is kept in the
+family on purpose: dropping an absent target after the fact would shrink
+the correction using knowledge of the data.
+
+## Test the sets
+
+```{r test}
+fit <- test_panels(x, antibodyome_panels, group = "group", strata = "batch",
+                   measure = "calls", B = 9999)
+fit$results[c("set", "score", "n_probes", "n_overlap", "n_varying",
+              "delta_per_probe", "holm", "precision")]
+```
+
+Two scores are computed for every set. The burden score adds the per-probe
+contrasts, so it is informative when a set moves as a whole and it carries a
+sign. The variance component adds their squares, so it survives a set whose
+members move in opposite directions and it has no sign.
+
+The two scores separate cleanly here. `secretory` is detected by both,
+because its antigens share a direction. `cytoskeletal` is detected by the
+variance component and **not** by burden: half its antigens are more
+reactive in cases and half in controls, so the contrasts nearly cancel in
+the total while their squares do not. That is the whole argument for
+carrying both scores, and for declaring both before testing rather than
+reporting whichever one worked. `nuclear` is detected by neither. `absent`
+has no matched probes, so it abstains rather than returning a number.
+
+## Read the precision, not only the decision
+
+```{r precision}
+fit$results[c("set", "score", "p", "holm", "precision")]
+```
+
+`holm` is the family-adjusted p-value from the budget actually used.
+`precision` answers a separate question: whether that decision would survive
+the Monte Carlo uncertainty of having drawn 9,999 allocations rather than
+enumerated all of them. Here the rejections are resolved, but that is a
+property of the budget, not of the method. The same family at 999 draws
+rejects the same sets and resolves nothing:
+
+```{r small-budget}
+small <- test_panels(x, antibodyome_panels, group = "group",
+                     strata = "batch", measure = "calls", B = 999)
+small$results[c("set", "score", "reject", "precision")]
+small$budget
+```
+
+A reproducible point rejection that is unresolved is a common outcome, not
+an exotic one. Never respond to it by drawing more until it resolves: that
+turns the budget into a stopping rule and invalidates the test. Fix the
+budget before testing; `vignette("permutation-budget")` shows how.
+
+## What the claim can and cannot say
+
+A rejection says the labels do not look exchangeable within blocks for that
+set, under the reactivity definition and threshold declared above. It does
+not identify which antigen is responsible, because the set was the unit of
+the test. It does not establish that the antibodies do anything: binding on
+an array is not neutralisation, and these are simulated numbers besides.
+
+```{r support}
+fit$support$calls
+```
+
+The support table is what makes a null result readable. A set can fail to
+reject because nothing happened, or because almost nothing reached the test:
+few matched antigens, few probes carrying them, few sera in mixed blocks,
+little within-block variation. Those are different findings, and only the
+support table tells them apart. Here `n_overlap` is 48 for every set,
+including the absent one, because it counts the sera sitting in mixed
+blocks rather than anything about probes; `matched` and `n_probes` are the
+columns that distinguish the sets.
