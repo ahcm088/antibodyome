@@ -37,7 +37,7 @@
 #'   `richness`, the per-serum count of reactivities; `location` and `scale`,
 #'   the per-antigen reference and its floored spread; `shift`, the per-serum
 #'   median z that centring removes, which is the serum's global level;
-#'   `n_floored`, how many antigens the floor bound;
+#'   `floored`, which antigens the floor bound, and `n_floored`, how many;
 #'   `is_control`, which sera set the scale, kept so that [coordination()]
 #'   can default to them; and `call` of the matched call. Keeping `location`
 #'   and `shift` lets [plate_view()] show the state before centring without
@@ -75,6 +75,8 @@ call_reactivity <- function(Y, controls, threshold = 3, mad_floor = 0.10,
     loc <- apply(C, 2, stats::median, na.rm = TRUE)
     scl <- apply(C, 2, stats::mad, na.rm = TRUE)
 
+    floored <- rep(FALSE, ncol(Y))
+    names(floored) <- colnames(Y)
     n_floored <- 0L
     if (mad_floor > 0) {
         pos <- scl[is.finite(scl) & scl > 0]
@@ -82,7 +84,8 @@ call_reactivity <- function(Y, controls, threshold = 3, mad_floor = 0.10,
             stop("every antigen has zero spread among the controls; ",
                  "check that `controls` indexes the right rows.")
         floor_at <- unname(stats::quantile(pos, mad_floor, na.rm = TRUE))
-        n_floored <- sum(!is.finite(scl) | scl < floor_at)
+        floored[] <- !is.finite(scl) | scl < floor_at
+        n_floored <- sum(floored)
         scl <- pmax(scl, floor_at)
         scl[!is.finite(scl)] <- floor_at
     } else if (any(scl <= 0, na.rm = TRUE)) {
@@ -107,7 +110,7 @@ call_reactivity <- function(Y, controls, threshold = 3, mad_floor = 0.10,
 
     structure(list(z = z, calls = calls, richness = rowSums(calls),
                    location = loc, scale = scl, shift = shift,
-                   n_floored = n_floored,
+                   floored = floored, n_floored = n_floored,
                    threshold = threshold, centered = center,
                    is_control = is_control, n_controls = length(idx),
                    call = match.call()),

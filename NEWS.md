@@ -1,3 +1,33 @@
+# antibodyome 1.2.0
+
+* `view_plate()` opens the printed array in a browser: the four stages, a
+  serum selector that scrubs through the cohort, a reference selector when
+  more than one is passed, click-to-enlarge on a block, probe search, and
+  the full arithmetic of whichever spot is under the cursor — measurement,
+  reference, spread, whether the floor bound it, the serum's level, the
+  rescaled value and the call. The page is plain HTML, CSS and JavaScript
+  written beside the data. It opens from the filesystem, wants no server
+  and no network, and **nothing is uploaded**, which is the only
+  arrangement fit for sera from identifiable people.
+
+* The division of labour is the feature, not an implementation detail. R
+  decides and the page draws. The page rescales for colour and for the
+  numbers it reports, using the reference R estimated; it never estimates
+  one, and it **never applies the threshold** — calls are read. Measured on
+  the APS1 arrays: the payload's rounding moves a rescaled value by about
+  1e-6, while the closest any value comes to the threshold is 8e-5. A
+  margin of eighty, not of nothing. A second implementation of a threshold
+  comparison is how this package already once returned maximal evidence
+  where the design supported none, and the page is not given the chance.
+
+* `call_reactivity()` also returns `floored`, which antigens the scale floor
+  bound. The object already counted them and threw away which.
+
+* `tools/check-viewer.js` runs the page in node against a stub DOM and
+  works every control, because `R CMD check` never opens a browser and the
+  JavaScript has no cover in the suite or in CI. It asserts nothing about
+  appearance: a page that comes out wrong without throwing still passes.
+
 # antibodyome 1.1.0
 
 * Draw the array as it was printed. `probe_layout()` holds the physical

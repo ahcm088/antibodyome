@@ -1,0 +1,99 @@
+:root {
+  --ink: #1b1b19;
+  --muted: #6a6a63;
+  --rule: #ddddd6;
+  --glass: #f8f8f5;
+  --warn: #b4791e;
+  --mark: #d4312e;
+  --page: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 1.4rem 2rem;
+  font: 15px/1.5 "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+
+header { padding: 1.2rem 0 0.8rem; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0 0 0.3rem; font-size: 1.35rem; }
+h2 { margin: 0 0 0.6rem; font-size: 0.82rem; text-transform: uppercase;
+     letter-spacing: 0.06em; color: var(--muted); }
+
+/* Always on screen, never dismissible: what is being shown and under what. */
+.provenance { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.provenance .flag { color: var(--warn); font-weight: 600; }
+
+main {
+  display: grid;
+  grid-template-columns: 250px minmax(320px, 1fr) 300px;
+  gap: 1.6rem;
+  align-items: start;
+  padding-top: 1.1rem;
+}
+
+.group { margin-bottom: 1.25rem; }
+label { display: block; font-size: 0.74rem; text-transform: uppercase;
+        letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.3rem; }
+select, input[type="search"] { width: 100%; padding: 0.35rem 0.4rem;
+        font: inherit; font-size: 0.86rem; border: 1px solid var(--rule);
+        border-radius: 3px; background: #fff; color: var(--ink); }
+/* The background and colour above would otherwise make a disabled control,
+   which is what a lone reference leaves behind, look like a live one. */
+select:disabled { background: #f2f2ec; color: var(--muted); cursor: default; }
+.row { display: flex; gap: 0.35rem; align-items: center; margin-top: 0.4rem; }
+.row input[type="range"] { flex: 1; min-width: 0; }
+
+button { font: inherit; font-size: 0.82rem; padding: 0.2rem 0.55rem;
+         border: 1px solid var(--rule); border-radius: 3px; background: #fff;
+         color: var(--ink); cursor: pointer; }
+button:hover { background: #f2f2ee; }
+button[disabled] { opacity: 0.4; cursor: default; }
+
+.stages { display: flex; flex-direction: column; gap: 0.25rem; }
+.stages button { text-align: left; }
+.stages button[aria-pressed="true"] { background: var(--ink); color: #fff;
+         border-color: var(--ink); }
+
+.hint { margin: 0.35rem 0 0; font-size: 0.73rem; color: var(--muted); }
+
+.plate-head { display: flex; justify-content: space-between;
+              align-items: baseline; margin-bottom: 0.4rem; font-size: 0.82rem;
+              color: var(--muted); }
+
+.plate { display: flex; flex-direction: column; align-items: center; }
+.plate-head { width: 100%; }
+.canvas-wrap { position: relative; display: inline-block; }
+canvas#plate { display: block; image-rendering: pixelated; cursor: crosshair;
+               background: var(--glass); border: 1px solid var(--rule); }
+canvas#plate.illustrative { border: 2px dashed var(--warn); }
+
+.warning { margin: 0 0 0.5rem; padding: 0.4rem 0.6rem; font-size: 0.76rem;
+           color: var(--warn); border: 1px dashed var(--warn);
+           border-radius: 3px; background: #fdf8ef; }
+
+.tooltip { position: absolute; pointer-events: none; z-index: 5;
+           padding: 0.25rem 0.45rem; font-size: 0.74rem; white-space: nowrap;
+           background: rgba(27,27,25,0.92); color: #fff; border-radius: 3px; }
+
+.readout table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.readout td { padding: 0.18rem 0; vertical-align: baseline; }
+.readout td:first-child { color: var(--muted); padding-right: 0.6rem;
+                          white-space: nowrap; }
+.readout td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.readout tr.step td { border-top: 1px solid var(--rule); }
+.readout tr.result td { font-weight: 600; }
+.readout .probe { font-size: 0.95rem; font-weight: 600; margin: 0 0 0.1rem; }
+.readout .where { font-size: 0.74rem; color: var(--muted); margin: 0 0 0.6rem; }
+.muted { color: var(--muted); font-size: 0.8rem; }
+.yes { color: var(--mark); }
+
+footer { margin-top: 1.6rem; padding-top: 0.8rem; border-top: 1px solid var(--rule); }
+footer p { margin: 0; font-size: 0.73rem; color: var(--muted); max-width: 70ch; }
+
+@media (max-width: 980px) {
+  main { grid-template-columns: 1fr; }
+}

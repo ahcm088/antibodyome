@@ -16,6 +16,35 @@ test_that("the scale comes from the controls, not from everyone", {
     expect_true(all(r$richness[1:20] > 0))
 })
 
+test_that("the object keeps the pieces of its own arithmetic", {
+    # location, scale, shift and floored are what a reader needs to check a
+    # call by hand, and what a figure needs so it does not re-derive one.
+    Y <- make_array()
+    Y[, 1:5] <- 2                           # no spread at all: must be floored
+    r <- call_reactivity(Y, controls = 21:40)
+    expect_identical(sum(r$floored), r$n_floored)
+    expect_true(all(r$floored[1:5]))
+    expect_identical(names(r$floored), colnames(Y))
+    expect_identical(length(r$shift), nrow(Y))
+    expect_identical(length(r$location), ncol(Y))
+    # the stated arithmetic reproduces the object exactly
+    z <- sweep(sweep(Y, 2, r$location, "-"), 2, r$scale, "/")
+    expect_equal(z - r$shift, r$z)
+    expect_identical((r$z > r$threshold) * 1L, r$calls)
+    # with no floor, nothing is reported as floored
+    expect_identical(sum(call_reactivity(Y[, -(1:5)], controls = 21:40,
+                                         mad_floor = 0)$floored), 0L)
+})
+
+test_that("subsetting sera keeps the per-serum pieces aligned", {
+    Y <- make_array()
+    r <- call_reactivity(Y, controls = 21:40)
+    s <- r[c(3, 7, 30), ]
+    expect_identical(s$shift, r$shift[c(3, 7, 30)])
+    expect_identical(s$richness, r$richness[c(3, 7, 30)])
+    expect_identical(s$location, r$location)      # per antigen, untouched
+})
+
 test_that("centring removes the serum's level but not its count", {
     Y <- make_array()
     Y[1:10, ] <- Y[1:10, ] + 3              # ten sera shifted bodily

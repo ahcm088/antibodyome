@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>antibodyome &middot; the printed array</title>
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+
+<header>
+  <h1 id="title">the printed array</h1>
+  <p id="provenance" class="provenance">loading&hellip;</p>
+</header>
+
+<main>
+  <section class="controls">
+    <div class="group">
+      <label for="reference">Reference</label>
+      <select id="reference"></select>
+      <p class="hint" id="reference-hint"></p>
+    </div>
+
+    <div class="group">
+      <label for="serum">Serum</label>
+      <select id="serum"></select>
+      <div class="row">
+        <button id="prev" type="button" title="previous serum">&lsaquo;</button>
+        <input id="scrub" type="range" min="0" value="0" step="1">
+        <button id="next" type="button" title="next serum">&rsaquo;</button>
+      </div>
+      <p class="hint" id="serum-hint"></p>
+    </div>
+
+    <div class="group">
+      <label>Stage</label>
+      <div class="stages" id="stages"></div>
+      <p class="hint" id="stage-hint"></p>
+    </div>
+
+    <div class="group">
+      <label>Scale</label>
+      <canvas id="key" width="240" height="46"></canvas>
+      <p class="hint" id="key-hint"></p>
+    </div>
+
+    <div class="group">
+      <label for="find">Find a probe</label>
+      <input id="find" type="search" list="probe-list" placeholder="symbol or id"
+             autocomplete="off" spellcheck="false">
+      <datalist id="probe-list"></datalist>
+      <p class="hint" id="find-hint">Marks it and opens its block.</p>
+    </div>
+  </section>
+
+  <section class="plate">
+    <div class="plate-head">
+      <span id="view-label">whole slide</span>
+      <button id="unzoom" type="button" hidden>show the whole slide</button>
+    </div>
+    <div id="stage-warning" class="warning" hidden></div>
+    <div class="canvas-wrap">
+      <canvas id="plate"></canvas>
+      <div id="tooltip" class="tooltip" hidden></div>
+    </div>
+    <p class="hint">Click a block to enlarge it. Hover a spot for its arithmetic.</p>
+  </section>
+
+  <aside class="readout">
+    <h2>Under the cursor</h2>
+    <div id="readout">
+      <p class="muted">Move over a spot.</p>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <p id="honesty"></p>
+</footer>
+
+<script src="plate-data.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

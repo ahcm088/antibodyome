@@ -304,6 +304,43 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
   `rank_abundance(x_linear)` on complete nonnegative linear weights.
   All composition plots return ggplot2 objects that can be customized.
 
+## See the array a call came from
+
+Four stages separate a measurement from a call: the value, the distance
+from the probe's reference in units of its spread, the same after the
+serum's own level is removed, and the call itself. Drawn on the printed
+array, each one is a picture.
+
+```r
+Y <- matrix(rnorm(2000, 8, 0.5), 25, 80,
+            dimnames = list(paste0("s", 1:25), paste0("ag", 1:80)))
+Y[16:25, c(7, 33, 61)] <- Y[16:25, c(7, 33, 61)] + 4
+r <- call_reactivity(Y, controls = 1:15)
+
+l <- synthetic_layout(colnames(Y), block_size = c(10, 8))
+v <- plate_view(r, l, serum = "s20", measured = Y)
+plot(v, mark = c("ag7", "ag33"))
+plot(v, stage = "centred", zoom = 1)
+
+p <- view_plate(r, l, measured = Y, dir = tempfile(), browse = FALSE)
+```
+
+`probe_layout()` holds the physical position of each probe, and
+`layout_from_gpl()` reads those positions out of a GEO platform
+description, reporting which identifier column it matched and how much of
+the array it placed. Without deposited coordinates, `synthetic_layout()`
+arranges the probes to be looked at, and says so **on the figure itself**,
+not only in a message: a figure outlives the console that warned about it.
+
+`view_plate()` writes a small page beside the data and opens it in the
+browser on your machine: the four stages, a serum selector, probe search,
+click to enlarge a block, and the arithmetic of whichever spot is under
+the cursor. It reads from the filesystem, wants no server and no network,
+and uploads nothing, which is the only arrangement fit for sera from
+identifiable people. R decides and the page draws: it rescales for colour,
+never estimates a reference, and never applies the threshold — the calls
+it shows are the ones `call_reactivity()` made.
+
 ## How much information reaches each test?
 
 Use the same log-scale experiment and settings as for testing.

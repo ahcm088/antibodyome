@@ -14,3 +14,4 @@
 ^.*\.pdf$
 ^cran-comments\.md$
 ^HANDOFF\.md$
+^tools$
