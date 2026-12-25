@@ -1,3 +1,37 @@
+# antibodyome 1.1.0
+
+* Draw the array as it was printed. `probe_layout()` holds the physical
+  position of each probe; `layout_from_gpl()` reads those positions from a
+  GEO platform description, trying each identifier column and reporting
+  which one it matched and how much of the array it placed;
+  `infer_arrangement()` guesses how the blocks tile the slide, which
+  platform files record only by block number, by matching the drawn outline
+  to the glass. On the ProtoArray v5.1 description the inference returns the
+  real 4 by 12 tiling, and a platform that lists one spot of each printed
+  duplicate can be drawn as the printed pair with `replicate`.
+
+* `plate_view()` lays one serum out stage by stage, from the deposited value
+  to the call, and `plot()` draws it, with `zoom` for a single block and
+  `mark` for named probes. `plate_legend()` draws the matching key and
+  `probe_block()` finds the block holding a probe. The stages are not all
+  the same kind of operation and the help page says which is which: the
+  reference of a probe is estimated down its own column, so the step from
+  the measured value is not a per-spot rescaling.
+
+* No arithmetic is repeated in the drawing layer. Every value comes from the
+  `call_reactivity()` object, which now also returns `location`, the
+  per-antigen reference, and `shift`, the per-serum median z that centring
+  removes. Keeping them lets a figure show the state before centring exactly,
+  rather than re-deriving a reference that could drift from the test it
+  illustrates. The additions do not change any result: the 23 parity checks
+  against the frozen reference code remain identical bit for bit.
+
+* Arrays whose positions were never deposited get `synthetic_layout()`, a
+  deterministic arrangement that is **not** where the probes were printed.
+  Such a layout marks itself, and every figure drawn from it carries a
+  tinted ground, a dashed border and a standing caption, because a figure is
+  cropped into talks and outlives the console that warned about it.
+
 # antibodyome 1.0.3
 
 * Count ties toward the permutation p-value in `kernel_test()`. The observed

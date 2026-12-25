@@ -1,6 +1,6 @@
 Package: antibodyome
 Title: Statistical Methods for Autoantibody Array Data
-Version: 1.0.3
+Version: 1.1.0
 Authors@R:
     person("Alexandre Henrique Carvalho", "Marques",
            email = "alexandre.marques.088@ufrn.edu.br",
@@ -17,6 +17,9 @@ Description: Import and inspect serum-by-probe experiments, assess measurement
     and SKAT, plan permutation budgets and audit uncertainty in adjusted
     decisions. Compare relative log-intensity profiles after removing a
     common additive shift within each serum and panel.
+    Draw a serum on the printed array, from the deposited value to the
+    call, reading spot positions from a platform description and marking
+    figures whose arrangement is illustrative rather than measured.
     Run a prespecified marginal analysis with design checks and explicit
     abstention when support or a permutation budget is missing.
     Includes cross-cohort conjunction tests with family-wise correction,
@@ -33,6 +36,7 @@ Depends:
     R (>= 4.1.0)
 Imports:
     graphics,
+    grDevices,
     MASS,
     parallel,
     stats,

@@ -27,10 +27,14 @@ reactivity level. Default \code{TRUE}. See Details before changing it.}
 \value{
 An object of class \code{antibodyome_reactivity}: a list with \code{z}, the
 matrix of centred z-scores; \code{calls}, the 0/1 reactivity matrix;
-\code{richness}, the per-serum count of reactivities; \code{scale}, the floored
-per-antigen scale; \code{n_floored}, how many antigens the floor bound;
+\code{richness}, the per-serum count of reactivities; \code{location} and \code{scale},
+the per-antigen reference and its floored spread; \code{shift}, the per-serum
+median z that centring removes, which is the serum's global level;
+\code{n_floored}, how many antigens the floor bound;
 \code{is_control}, which sera set the scale, kept so that \code{\link[=coordination]{coordination()}}
-can default to them; and \code{call} of the matched call.
+can default to them; and \code{call} of the matched call. Keeping \code{location}
+and \code{shift} lets \code{\link[=plate_view]{plate_view()}} show the state before centring without
+recomputing the reference.
 }
 \description{
 Converts array intensities into a robust z-score against the controls and

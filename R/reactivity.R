@@ -34,10 +34,14 @@
 #'
 #' @return An object of class `antibodyome_reactivity`: a list with `z`, the
 #'   matrix of centred z-scores; `calls`, the 0/1 reactivity matrix;
-#'   `richness`, the per-serum count of reactivities; `scale`, the floored
-#'   per-antigen scale; `n_floored`, how many antigens the floor bound;
+#'   `richness`, the per-serum count of reactivities; `location` and `scale`,
+#'   the per-antigen reference and its floored spread; `shift`, the per-serum
+#'   median z that centring removes, which is the serum's global level;
+#'   `n_floored`, how many antigens the floor bound;
 #'   `is_control`, which sera set the scale, kept so that [coordination()]
-#'   can default to them; and `call` of the matched call.
+#'   can default to them; and `call` of the matched call. Keeping `location`
+#'   and `shift` lets [plate_view()] show the state before centring without
+#'   recomputing the reference.
 #'
 #' @examples
 #' set.seed(1)
@@ -87,7 +91,12 @@ call_reactivity <- function(Y, controls, threshold = 3, mad_floor = 0.10,
     }
 
     z <- sweep(sweep(Y, 2, loc, "-"), 2, scl, "/")
-    if (center) z <- z - apply(z, 1, stats::median, na.rm = TRUE)
+    # The shift is the serum's own level, removed from the call and kept
+    # because it is a quantity in its own right: breadth and level are
+    # separate axes, and a figure that shows the steps needs the state
+    # before centring without recomputing it.
+    shift <- apply(z, 1, stats::median, na.rm = TRUE)
+    if (center) z <- z - shift
     calls <- (z > threshold) * 1L
     calls[is.na(calls)] <- 0L
     dimnames(calls) <- dimnames(z)
@@ -97,7 +106,8 @@ call_reactivity <- function(Y, controls, threshold = 3, mad_floor = 0.10,
     names(is_control) <- rownames(Y)
 
     structure(list(z = z, calls = calls, richness = rowSums(calls),
-                   scale = scl, n_floored = n_floored,
+                   location = loc, scale = scl, shift = shift,
+                   n_floored = n_floored,
                    threshold = threshold, centered = center,
                    is_control = is_control, n_controls = length(idx),
                    call = match.call()),
@@ -141,6 +151,7 @@ call_reactivity <- function(Y, controls, threshold = 3, mad_floor = 0.10,
     x$z <- x$z[keep, , drop = FALSE]
     x$calls <- x$calls[keep, , drop = FALSE]
     x$richness <- x$richness[keep]
+    x$shift <- x$shift[keep]
     x$is_control <- x$is_control[keep]
     x$n_controls <- sum(x$is_control)
     x

@@ -13,3 +13,4 @@
 ^codecov\.yml$
 ^.*\.pdf$
 ^cran-comments\.md$
+^HANDOFF\.md$
