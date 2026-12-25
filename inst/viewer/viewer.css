@@ -96,4 +96,18 @@ footer p { margin: 0; font-size: 0.73rem; color: var(--muted); max-width: 70ch; 
 
 @media (max-width: 980px) {
   main { grid-template-columns: 1fr; }
+  /* One column: the numbers go above the plate and stay pinned to the top of
+     the screen, so a finger low on a tall slide still sees what it reads.
+     Below the plate they would have been a scroll away from the spot. */
+  .controls { order: 1; }
+  .readout  { order: 2; position: sticky; top: 0; z-index: 2;
+              background: var(--page); padding: 0.55rem 0 0.5rem;
+              border-bottom: 1px solid var(--rule); }
+  .plate    { order: 3; }
+}
+
+@media (max-width: 620px) {
+  body { padding: 0 0.9rem 2rem; }
+  h1 { font-size: 1.18rem; }
+  canvas#key { max-width: 100%; }
 }

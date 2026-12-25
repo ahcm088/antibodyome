@@ -1,3 +1,30 @@
+# antibodyome 1.2.1
+
+* The page `view_plate()` writes now works on a phone. It had never been
+  opened on one. Four defects, none of which a test could have raised:
+  the document had no viewport declaration, so it laid out at desktop
+  width; the plate was sized from constants instead of from the room it
+  has, so the slide came out wider than the screen; the spot under the
+  pointer was read from `mousemove` alone, and a finger cannot hover, so
+  touching the plate reported nothing; and the readout grew when it first
+  filled, which on a narrow screen sits above the plate and moved the
+  plate out from under the finger that had just touched it. The readout
+  is now drawn in its final shape from the start, with the values blank,
+  which also shows what is about to be answered. The plate no longer
+  moves: measured, not assumed.
+
+* On a narrow screen the readout is pinned to the top of the window, so a
+  finger low on a tall slide still sees what it is reading, and the words
+  follow the device: a block is tapped rather than clicked, and spots are
+  read by dragging across them rather than by hovering.
+
+* `tools/check-viewer.js` gained a stub for the boxes the page measures,
+  and two checks: that a touch reads the spot under it, and that the plate
+  is drawn to the room it is given rather than to a constant. It still
+  asserts nothing about appearance, and every defect above was found by
+  looking at a real browser, which is the honest statement of what that
+  harness is worth.
+
 # antibodyome 1.2.0
 
 * `view_plate()` opens the printed array in a browser: the four stages, a

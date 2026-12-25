@@ -110,14 +110,35 @@ var canvas = document.getElementById("plate");
 var ctx = canvas.getContext("2d", {alpha: false});
 var scale = 1, rect = null;
 
+/* The room the plate actually has. The head is the full width of the plate
+ * column and does not grow with the canvas, so measuring it cannot feed the
+ * canvas's own size back into the next one. A constant here would have made
+ * the slide wider than a phone. */
+function budget() {
+  var head = document.querySelector(".plate-head");
+  var plate = document.querySelector(".plate");
+  var side = document.querySelector(".readout");
+  var tall = window.innerHeight || 900;
+  // Side by side, the plate shares the screen with the controls and the
+  // readout, so it takes a screen less their height. Stacked, on a narrow
+  // screen, it has the width to itself and the page scrolls: capping the
+  // height there only shrank the slide to nothing. The stylesheet pins the
+  // readout to the top in that arrangement, so a finger low on a tall slide
+  // still sees what it is pointing at.
+  var stacked = plate && side && side.offsetTop < plate.offsetTop - 8;
+  return {w: Math.max(200, head && head.clientWidth ? head.clientWidth : 560),
+          h: Math.max(240, stacked ? tall : tall - 210)};
+}
+
 function draw() {
   var v = serumValues(), paint = painter(v);
   rect = windowRect();
   // The budget is what should decide the size. The cap only stops a very
   // small window, a one-block array say, from filling the screen with
   // a dozen spots.
-  scale = Math.max(1, Math.min(26, Math.floor(900 / rect.h),
-                               Math.floor(560 / rect.w)));
+  var room = budget();
+  scale = Math.max(1, Math.min(26, Math.floor(room.h / rect.h),
+                               Math.floor(room.w / rect.w)));
   canvas.width = rect.w * scale;
   canvas.height = rect.h * scale;
   canvas.classList.toggle("illustrative", !L.measured);
@@ -204,33 +225,61 @@ function num(x, dp) {
          : x.toFixed(dp === undefined ? 3 : dp);
 }
 
+/* A phone has no cursor to be under and nothing to hover, so the words for
+ * what to do with the plate follow the device rather than assume a mouse. */
+var TOUCH = typeof window.matchMedia === "function" &&
+            window.matchMedia("(hover: none)").matches;
+var IDLE = TOUCH ? "Touch a spot." : "Move over a spot.";
+
+function nameTheGesture() {
+  var set = function (id, s) {
+    var e = document.getElementById(id);
+    if (e) e.textContent = s;
+  };
+  if (!TOUCH) return;
+  set("readout-title", "Under your finger");
+  set("plate-hint", "Tap a block to enlarge it. Drag across the spots to " +
+                    "read their arithmetic.");
+  readout(-1);
+}
+
 function readout(p) {
   var box = document.getElementById("readout");
-  if (p < 0) { box.innerHTML = '<p class="muted">Move over a spot.</p>'; return; }
-  var r = ref(), base = state.serum * P;
-  var m = D.measured[base + p], loc = r.location[p], scl = r.scale[p];
-  var z = (m - loc) / scl, shift = r.shift[state.serum];
-  var cz = r.centred ? z - shift : z, called = r.calls[base + p] > 0;
+  var r = ref(), empty = p < 0, base = state.serum * P;
+  var m, loc, scl, z, shift, cz, called;
+  if (!empty) {
+    m = D.measured[base + p]; loc = r.location[p]; scl = r.scale[p];
+    z = (m - loc) / scl; shift = r.shift[state.serum];
+    cz = r.centred ? z - shift : z; called = r.calls[base + p] > 0;
+  }
+  // Empty, the same table is drawn with its values blank rather than a line
+  // of prose. Stacked above the plate on a phone, prose and then a table are
+  // different heights, and the plate would jump away from the finger that
+  // just touched it. It also shows what is about to be answered.
+  var dash = "\u2014";
   var rows = [
-    ["measured", num(m)],
-    ["reference", num(loc) + " <span class=\"muted\">median of " +
+    ["measured", empty ? dash : num(m)],
+    ["reference", empty ? dash : num(loc) + " <span class=\"muted\">median of " +
        r.n_controls + "</span>"],
-    ["spread", num(scl) + (r.floored[p] ? " <span class=\"muted\">floored</span>" : "")],
-    ["against it", "<b>" + num(z) + "</b>"]
+    ["spread", empty ? dash
+       : num(scl) + (r.floored[p] ? " <span class=\"muted\">floored</span>" : "")],
+    ["against it", empty ? dash : "<b>" + num(z) + "</b>"]
   ];
-  if (r.centred) rows.push(["serum level", num(shift)],
-                           ["centred", "<b>" + num(cz) + "</b>"]);
+  if (r.centred) rows.push(["serum level", empty ? dash : num(shift)],
+                           ["centred", empty ? dash : "<b>" + num(cz) + "</b>"]);
   box.innerHTML =
-    '<p class="probe">' + esc(D.probes[p]) + "</p>" +
-    '<p class="where">block ' + L.block[p] + ", row " + L.row[p] +
-      ", column " + L.column[p] +
-      (L.replicate > 1 ? " \u00b7 printed in " + L.replicate : "") + "</p>" +
+    '<p class="probe' + (empty ? " muted" : "") + '">' +
+      (empty ? IDLE : esc(D.probes[p])) + "</p>" +
+    '<p class="where">' + (empty ? "&nbsp;"
+      : "block " + L.block[p] + ", row " + L.row[p] +
+        ", column " + L.column[p] +
+        (L.replicate > 1 ? " \u00b7 printed in " + L.replicate : "")) + "</p>" +
     "<table>" + rows.map(function (kv, i) {
       return '<tr class="' + (i === 3 ? "step" : "") + '"><td>' + kv[0] +
              '</td><td class="num">' + kv[1] + "</td></tr>";
     }).join("") +
     '<tr class="step result"><td>call</td><td class="num' +
-      (called ? ' yes">yes' : '">no') + "</td></tr></table>" +
+      (empty ? '">' + dash : called ? ' yes">yes' : '">no') + "</td></tr></table>" +
     '<p class="hint">The call comes from the package. This page does not ' +
     "apply the threshold.</p>";
 }
@@ -253,7 +302,7 @@ function cellUnder(ev) {
 
 var tip = document.getElementById("tooltip");
 
-canvas.addEventListener("mousemove", function (ev) {
+function inspect(ev) {
   var p = cellUnder(ev);
   readout(p);
   if (p < 0) { tip.hidden = true; return; }
@@ -265,10 +314,31 @@ canvas.addEventListener("mousemove", function (ev) {
   var r = canvas.getBoundingClientRect();
   tip.style.left = (ev.clientX - r.left + 12) + "px";
   tip.style.top = (ev.clientY - r.top + 12) + "px";
-});
+}
+
+canvas.addEventListener("mousemove", inspect);
 
 canvas.addEventListener("mouseleave", function () {
   tip.hidden = true; readout(-1);
+});
+
+/* A finger cannot hover, so a touch that lands on the plate, or slides over
+ * it, reads the spot instead. The slide must not scroll the page under it;
+ * a tap still reaches the click handler below and enters the block. */
+["touchstart", "touchmove"].forEach(function (name) {
+  canvas.addEventListener(name, function (ev) {
+    if (!ev.touches.length) return;
+    if (name === "touchmove") ev.preventDefault();
+    inspect(ev.touches[0]);
+  }, {passive: name === "touchstart"});
+});
+
+/* Room changes when the window does, and on a phone when it is turned. */
+var pending = false;
+window.addEventListener("resize", function () {
+  if (pending) return;
+  pending = true;
+  window.requestAnimationFrame(function () { pending = false; draw(); });
 });
 
 canvas.addEventListener("click", function (ev) {
@@ -397,6 +467,7 @@ function build() {
     "threshold \u2014 calls are read from the package. Nothing is uploaded; " +
     "the data sit beside this file.";
 
+  nameTheGesture();
   setStage(0);
   setSerum(0);
 }

@@ -80,16 +80,41 @@ const byId = id => {
     return registry.get(id);
 };
 
+/* The three boxes the page measures to decide how much room the plate has.
+ * `screen` below moves them between the two arrangements the stylesheet
+ * produces: columns side by side, and stacked on a narrow screen. */
+const boxes = new Map();
+const byClass = sel => {
+    if (!boxes.has(sel)) {
+        const e = new El("div");
+        e.clientWidth = 560; e.offsetTop = 0;
+        boxes.set(sel, e);
+    }
+    return boxes.get(sel);
+};
+const screen = (what) => {
+    const wide = what === "wide";
+    byClass(".plate-head").clientWidth = wide ? 560 : 330;
+    byClass(".plate").offsetTop = 0;
+    byClass(".readout").offsetTop = wide ? 0 : -900;
+    global.window.innerHeight = wide ? 1000 : 740;
+};
+
 global.document = {
     getElementById: byId,
     createElement: t => new El(t),
     querySelectorAll: () => byId("stages").children,
+    querySelector: byClass,
     title: ""
 };
 global.Option = function (text, value) {
     const o = new El("option"); o.textContent = text; o.value = value; return o;
 };
-global.window = {};
+global.window = {
+    addEventListener: () => {},
+    requestAnimationFrame: f => f()
+};
+screen("wide");
 
 /* ---- run it ------------------------------------------------------------- */
 
@@ -139,6 +164,23 @@ ok("the readout says who decided",
    html.includes("does not apply the threshold"));
 plate.fire("mouseleave");
 ok("leaving clears the readout", byId("readout").innerHTML.includes("Move over"));
+
+/* a finger cannot hover, so a touch has to read the spot instead */
+plate.fire("touchstart", {touches: [{clientX: (L.x[0] - 1) * sc + 1,
+                                     clientY: (L.y[0] - 1) * sc + 1}]});
+ok("a touch reads the spot under it",
+   byId("readout").innerHTML.includes(D.probes[0]));
+plate.fire("mouseleave");
+
+/* the plate is drawn to the room it has, not to a constant */
+const wide = plate.width;
+screen("narrow");
+stages.children[0].onclick();
+const narrow = plate.width;
+screen("wide");
+stages.children[0].onclick();
+ok("the plate fits the room it is given", narrow < wide && plate.width === wide,
+   `${wide}px wide, ${narrow}px stacked`);
 
 /* zoom */
 plate.fire("click", {clientX: 1, clientY: 1});
