@@ -37,6 +37,25 @@ test_that("exact tails agree with a full grid for both measurements", {
     expect_error(permutation_diagnostics(a$tests$ranks), "complete")
     expect_equal(cohort_conjunction(a$tests$ranks, a$tests$ranks)$p_burden,
                  a$tests$ranks$p_burden)
+    # A34.1: enumeration has no sampling error, so each bound is the tail
+    # itself and the pair of them is a point. An unsupported set has no tail at
+    # all and carries NA for its count and its allocations, which is what first
+    # broke the interval arithmetic.
+    cj <- cohort_conjunction(a$tests$ranks, a$tests$ranks)
+    gone <- a$tests$ranks$n_probes == 0L | a$tests$ranks$n_overlap == 0L
+    expect_true(any(gone))
+    for (s in c("burden", "skat")) {
+        p <- cj[[paste0("p_", s)]]
+        expect_equal(cj[[paste0("lower_", s)]][!gone], p[!gone])
+        expect_equal(cj[[paste0("upper_", s)]][!gone], p[!gone])
+        expect_equal(cj[[paste0("holm_lower_", s)]][!gone],
+                     cj[[paste0("holm_", s)]][!gone])
+        expect_equal(cj[[paste0("precision_", s)]][!gone],
+                     rep("exact", sum(!gone)))
+        expect_equal(cj[[paste0("precision_", s)]][gone],
+                     rep("unsupported", sum(gone)))
+        expect_true(all(is.na(cj[[paste0("upper_", s)]][gone])))
+    }
 })
 
 test_that("two-sided ties determine the attainable p-value even with many allocations", {

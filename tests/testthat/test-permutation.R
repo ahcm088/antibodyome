@@ -56,7 +56,7 @@ test_that("the planned floors reproduce every published design", {
 test_that("combining components into one hypothesis is free and widening is not", {
     # The width rises exactly as the family shrinks, so the resolved floor
     # depends on the component count alone.
-    for (j in c(3L, 10L, 40L)) {
+    for (j in c(2L, 3L, 7L, 10L, 25L, 40L, 125L)) {
         fixed <- permutation_budget(j, 2L)
         joint <- permutation_budget(j, 2L, union = TRUE)
         expect_equal(fixed$width * fixed$hypotheses, joint$width * joint$hypotheses)

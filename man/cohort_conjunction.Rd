@@ -4,17 +4,25 @@
 \alias{cohort_conjunction}
 \title{Test for association in both prespecified cohorts}
 \usage{
-cohort_conjunction(first, second)
+cohort_conjunction(first, second, alpha = 0.05, conf.level = 0.95)
 }
 \arguments{
 \item{first, second}{Full results from \code{\link[=blocked_test]{blocked_test()}} on the same
-prespecified sets and condition. Use the same case coding, antigen
-definitions and threshold in both cohorts. The matched symbol multiset
-is checked, but assay equivalence still needs independent verification.}
+prespecified sets and condition, or complete families from the
+enumerated route. Use the same case coding, antigen definitions and
+threshold in both cohorts. The matched symbol multiset is checked, but
+assay equivalence still needs independent verification.}
+
+\item{alpha}{Decision level the precision classification is read against.}
+
+\item{conf.level}{Joint confidence of the reported bounds, simultaneous
+over every marginal tail in both cohorts.}
 }
 \value{
 One row per set with raw conjunction p-values, Holm-adjusted
-p-values and a burden direction agreement flag.
+p-values, a burden direction agreement flag, and for each score the
+bounds \verb{lower_*}, \verb{upper_*}, their Holm-adjusted counterparts and the
+\verb{precision_*} classification.
 }
 \description{
 Test for association in both prespecified cohorts
@@ -27,6 +35,27 @@ all set-by-score claims in this family under arbitrary dependence.
 Agreement of burden signs is an additional filter on association claims,
 not a test of directional replicability. SKAT need not identify the
 same antigens in both cohorts. Never supply a selected subset of rows.
+
+A conjunction p-value estimated from a finite number of draws is not the
+tail it estimates, so each one is reported with bounds. Let \eqn{p_1} and
+\eqn{p_2} be the two cohorts' tails for one hypothesis and
+\eqn{[\ell_i, u_i]} bounds holding simultaneously, at joint level
+\code{conf.level}, over all marginal tails in both cohorts. On the joint
+coverage event every \eqn{\ell_i \le p_i \le u_i} at once, and the maximum
+is monotone in each argument, so
+\eqn{\max(\ell_1,\ell_2) \le \max(p_1,p_2) \le \max(u_1,u_2)}. The event is
+the same one, so the confidence is unchanged. Taking a maximum therefore
+costs no multiplicity, which is why the budget
+\code{permutation_budget(n, cohorts = 2L)} reports width one for the two cohorts
+and charges only the set-by-score hypotheses.
+
+Enumerated tails carry no sampling error and are reported as points, with
+\code{precision} \code{"exact"} when both cohorts enumerated. Mixing an enumerated
+cohort with a sampled one is allowed: a point is a valid interval.
+\code{"below_or_at_alpha"} means the Holm-adjusted upper bound is at or under
+\code{alpha}, so more draws cannot overturn the decision; \code{"above_alpha"} the
+mirror; \code{"unresolved"} that the budget cannot decide the hypothesis and
+the p-value alone must not be read as one.
 }
 \examples{
 set.seed(5)

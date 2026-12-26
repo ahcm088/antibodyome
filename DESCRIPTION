@@ -1,6 +1,6 @@
 Package: antibodyome
 Title: Statistical Methods for Autoantibody Array Data
-Version: 1.3.0
+Version: 1.4.0
 Authors@R:
     person("Alexandre Henrique Carvalho", "Marques",
            email = "alexandre.marques.088@ufrn.edu.br",
@@ -24,7 +24,8 @@ Description: Import and inspect serum-by-probe experiments, assess measurement
     nothing.
     Run a prespecified marginal analysis with design checks and explicit
     abstention when support or a permutation budget is missing.
-    Includes cross-cohort conjunction tests with family-wise correction,
+    Includes cross-cohort conjunction tests with family-wise correction
+    and simultaneous bounds on the replicated tails,
     gene ontology partitions, count models, exploratory coordination
     diagnostics and legacy score tests for reproduction.
 License: MIT + file LICENSE

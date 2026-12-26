@@ -180,3 +180,32 @@ test_that("P3: the route cannot be steered by the labels", {
         expect_identical(alt$plan$n_overlap, base$plan$n_overlap)
     }
 })
+
+test_that("C4.2: the reported floor is the floor the joint question needs", {
+    # flow.R computes the floor with two scores over the whole family, while the
+    # panel question unites four components per panel in a family of panels. The
+    # two coincide because the width rises exactly as the family falls, and that
+    # identity is what lets one reported number serve both questions. Asserted
+    # here through analyze_panels(), not through permutation_budget() alone,
+    # because it is the reported number that a user plans against.
+    y <- matrix(sin(1:280),14,20,dimnames=list(paste0("S",1:14),paste0("P",1:20)))
+    x <- antibodyome(y,metadata=data.frame(sample_id=rownames(y),
+                     group=rep(0:1,7),batch=rep(1:2,each=7)),scale="log")
+    for (k in 2:8) {
+        sets <- stats::setNames(lapply(seq_len(k),function(j) paste0("P",2*j-1:0)),
+                                paste0("set",seq_len(k)))
+        marginal <- permutation_budget(k,2L)
+        joint <- permutation_budget(k,2L,union=TRUE)
+        expect_identical(marginal$zero_hit_B,joint$zero_hit_B)
+        expect_equal(marginal$width*marginal$hypotheses,
+                     joint$width*joint$hypotheses)
+        expect_identical(marginal$tests,joint$tests)
+        for (q in c("panel","component")) {
+            a <- analyze_panels(x,sets,"group",strata="batch",question=q,
+                                exchangeable=TRUE,max_allocations=100L,B=99L)
+            expect_identical(a$plan$question,q)
+            expect_identical(a$plan$zero_hit_B,joint$zero_hit_B)
+            expect_identical(a$plan$zero_hit_B,marginal$zero_hit_B)
+        }
+    }
+})

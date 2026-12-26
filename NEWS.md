@@ -1,3 +1,40 @@
+# antibodyome 1.4.0
+
+* `cohort_conjunction()` reports bounds. It was the one route in the
+  package that returned a decision without saying whether the budget
+  could support it: `blocked_test()` has `permutation_diagnostics()`,
+  the joint test carries `precision` in its table, and
+  `analyze_panels()` abstains outright, while the conjunction reported
+  Holm-adjusted replications and said nothing about resolution. Each
+  score now also carries `lower_*`, `upper_*`, `holm_lower_*`,
+  `holm_upper_*` and `precision_*`, and the function takes `alpha` and
+  `conf.level`.
+
+  The bounds are honest about what a maximum costs. With \eqn{p_1} and
+  \eqn{p_2} the two cohorts' tails and \eqn{[\ell_i, u_i]} endpoints
+  holding simultaneously over every marginal tail in both cohorts, the
+  coverage event gives \eqn{\ell_i \le p_i \le u_i} at once, and the
+  maximum is monotone in each argument, so
+  \eqn{\max(\ell_1, \ell_2)} and \eqn{\max(u_1, u_2)} bracket
+  \eqn{\max(p_1, p_2)} at the same confidence. Taking a maximum costs no
+  multiplicity, which is why `permutation_budget(n, cohorts = 2L)`
+  reports width one for the two cohorts and charges only the
+  set-by-score hypotheses. Holm then runs over exactly that family.
+
+* Enumerated tails are reported as points, with `precision` `"exact"`
+  when both cohorts enumerated, because a Clopper-Pearson interval on an
+  enumerated count would manufacture uncertainty the design removed.
+  Mixing an enumerated cohort with a sampled one is still allowed: a
+  point is a valid interval. Sets without support keep `NA` bounds and
+  `"unsupported"`.
+
+* `cohort_conjunction()` now requires the budget its bounds need, `B`
+  from `blocked_test()` or `allocations` from the enumerated route, and
+  refuses a p-value that does not sit on that budget's grid of
+  attainable tails. Rounding such a value to the nearest count would
+  invent an observation and then report intervals around it that look
+  like measurements.
+
 # antibodyome 1.3.0
 
 * `plot()` on a plate view takes `title` and `sub`, recycled over the
