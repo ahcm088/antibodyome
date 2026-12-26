@@ -2,11 +2,12 @@
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/ahcm088/antibodyome/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ahcm088/antibodyome/actions/workflows/R-CMD-check.yaml)
+[![r-universe](https://ahcm088.r-universe.dev/badges/antibodyome)](https://ahcm088.r-universe.dev/antibodyome)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![R >= 4.1](https://img.shields.io/badge/R-%3E%3D%204.1-blue.svg)](https://cran.r-project.org/)
 <!-- badges: end -->
 
-R tools for antigen-set comparisons on protein arrays. Version 1.0.3.
+R tools for antigen-set comparisons on protein arrays.
 Assign sets without inspecting case labels. Process cohorts separately and
 check whether cases and controls can reasonably exchange labels within
 each block. Recorded order, batch and collection can defeat that assumption.
@@ -30,9 +31,12 @@ panels include an overlap and a target absent from the array.
 
 ## First analysis without patient data
 
-Install with `remotes::install_github("ahcm088/antibodyome")`, or from a
-local copy with `R CMD INSTALL .` at the package root, or use
-`pkgload::load_all()` in a development session. The example uses synthetic
+Install a binary with
+`install.packages("antibodyome", repos = "https://ahcm088.r-universe.dev")`,
+which needs no compiler on Windows or macOS, or build from source with
+`remotes::install_github("ahcm088/antibodyome")`, or from a local copy with
+`R CMD INSTALL .` at the package root, or use `pkgload::load_all()` in a
+development session. The example uses synthetic
 log intensities. The shift affects P1 and P2 in cases.
 
 ```r
