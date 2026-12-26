@@ -11,6 +11,8 @@
   mark = NULL,
   zoom = NULL,
   glass = "#F8F8F5",
+  title = NULL,
+  sub = NULL,
   ...
 )
 }
@@ -28,6 +30,14 @@ hue to carry the value.}
 \item{zoom}{One block to enlarge instead of the whole slide, or \code{NULL}.}
 
 \item{glass}{Background of the unprinted slide.}
+
+\item{title}{Heading of each panel, recycled over \code{stage}, or \code{NULL} for
+the stage's own label. A figure for a document is written in that
+document's language, and the panels of one figure often differ by
+something other than the stage.}
+
+\item{sub}{Line under each heading, recycled over \code{stage}, or \code{NULL} for
+the block or probe count. Pass \code{""} to drop it.}
 
 \item{...}{Passed to \code{\link[graphics:par]{graphics::par()}} for the panels.}
 }

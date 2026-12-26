@@ -127,3 +127,45 @@ test_that("the figure draws, zooms and marks without error", {
     expect_error(plot(v, zoom = 99), "between 1 and 4")
     expect_error(plot(v, mark = "nope"), "does not place")
 })
+
+test_that("the caller can name the panels, and the names are recycled", {
+    Y <- make_plate()
+    r <- call_reactivity(Y, controls = 11:30)
+    l <- probe_layout(colnames(Y), block = rep(1:4, each = 16),
+                      row = rep(rep(1:4, each = 4), 4), column = rep(1:4, 16))
+    v <- plate_view(r, l, serum = "s1", measured = Y)
+
+    # The headings are drawn with mtext, so that is where they are read
+    # back from. Nothing else in the figure is asserted here.
+    said <- character(0)
+    testthat::local_mocked_bindings(
+        mtext = function(text, ...) {
+            said <<- c(said, as.character(text))
+            invisible(NULL)
+        }, .package = "graphics")
+
+    f <- tempfile(fileext = ".png")
+    grDevices::png(f, 900, 300)
+    on.exit(grDevices::dev.off(), add = TRUE)
+
+    said <- character(0)
+    plot(v, stage = "centred")
+    expect_true("After centring the serum" %in% said)
+
+    said <- character(0)
+    plot(v, stage = "centred", title = "a referência da coorte",
+         sub = "bloco 1")
+    expect_true("a referência da coorte" %in% said)
+    expect_true("bloco 1" %in% said)
+    expect_false("After centring the serum" %in% said)
+
+    # One name per panel, in order, and a single name covers them all.
+    said <- character(0)
+    plot(v, stage = c("measured", "call"), title = c("um", "dois"), sub = "")
+    expect_true(all(c("um", "dois") %in% said))
+    expect_false("" %in% said)
+
+    said <- character(0)
+    plot(v, stage = c("measured", "call"), title = "só um")
+    expect_equal(sum(said == "só um"), 2L)
+})

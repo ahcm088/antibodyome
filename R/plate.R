@@ -258,6 +258,12 @@ plate_legend <- function(x, stage, hue = c("green", "blue"), at = NULL,
 #' @param mark Probes to ring, by name. Their symbols are written beside them.
 #' @param zoom One block to enlarge instead of the whole slide, or `NULL`.
 #' @param glass Background of the unprinted slide.
+#' @param title Heading of each panel, recycled over `stage`, or `NULL` for
+#'   the stage's own label. A figure for a document is written in that
+#'   document's language, and the panels of one figure often differ by
+#'   something other than the stage.
+#' @param sub Line under each heading, recycled over `stage`, or `NULL` for
+#'   the block or probe count. Pass `""` to drop it.
 #' @param ... Passed to [graphics::par()] for the panels.
 #' @return `x`, invisibly. Called for the figure.
 #' @details A view built on an illustrative layout is drawn with a tinted
@@ -277,7 +283,8 @@ plate_legend <- function(x, stage, hue = c("green", "blue"), at = NULL,
 #' @export
 plot.antibodyome_plate <- function(x, stage = NULL, hue = c("green", "blue"),
                                    mark = NULL, zoom = NULL,
-                                   glass = "#F8F8F5", ...) {
+                                   glass = "#F8F8F5", title = NULL,
+                                   sub = NULL, ...) {
     hue <- match.arg(hue)
     if (is.null(stage)) stage <- names(x$panels)
     bad <- setdiff(stage, names(x$panels))
@@ -294,7 +301,12 @@ plot.antibodyome_plate <- function(x, stage = NULL, hue = c("green", "blue"),
         op <- graphics::par(...)
         on.exit(graphics::par(op), add = TRUE)
     }
-    for (s in stage) draw_panel(x, x$panels[[s]], win, hue, mark, glass)
+    # One label per panel, recycled, so a figure whose panels differ by
+    # reference rather than by stage can say so on each of them.
+    pick <- function(v, i) if (is.null(v)) NULL else v[[(i - 1L) %% length(v) + 1L]]
+    for (i in seq_along(stage))
+        draw_panel(x, x$panels[[stage[i]]], win, hue, mark, glass,
+                   pick(title, i), pick(sub, i))
     invisible(x)
 }
 
@@ -312,7 +324,8 @@ block_window <- function(layout, zoom) {
          block = as.integer(zoom))
 }
 
-draw_panel <- function(x, panel, win, hue, mark, glass) {
+draw_panel <- function(x, panel, win, hue, mark, glass,
+                       title = NULL, sub = NULL) {
     M <- panel$grid[win$y[1]:win$y[2], win$x[1]:win$x[2], drop = FALSE]
     ground <- if (x$measured_layout) glass else "#FBF3E7"
     img <- matrix(ground, nrow(M), ncol(M))
@@ -348,11 +361,16 @@ draw_panel <- function(x, panel, win, hue, mark, glass) {
                            font = 2, xpd = NA)
         }
     }
-    sub <- if (is.na(win$block)) sprintf("%d probes", x$n_probes) else
+    caption <- if (!is.null(sub)) sub else
+        if (is.na(win$block)) sprintf("%d probes", x$n_probes) else
         sprintf("block %d of %d", win$block, x$layout$n_blocks)
-    graphics::mtext(panel$label, side = 3, line = 1.1, adj = 0, cex = 0.92,
-                    font = 2)
-    graphics::mtext(sub, side = 3, line = 0.15, adj = 0, cex = 0.68,
-                    col = "grey35")
+    # The stage names its own panel unless the caller names it. A figure for
+    # a document is written in that document's language, and panels of one
+    # figure often differ by something other than the stage.
+    graphics::mtext(if (is.null(title)) panel$label else title, side = 3,
+                    line = 1.1, adj = 0, cex = 0.92, font = 2)
+    if (nzchar(caption))
+        graphics::mtext(caption, side = 3, line = 0.15, adj = 0, cex = 0.68,
+                        col = "grey35")
     invisible(NULL)
 }

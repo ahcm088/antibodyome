@@ -1,3 +1,12 @@
+# antibodyome 1.3.0
+
+* `plot()` on a plate view takes `title` and `sub`, recycled over the
+  stages it draws. A figure for a document is written in that document's
+  language, and the panels of one figure often differ by something other
+  than the stage: the same plate under two references, say. Until now the
+  stage named every panel, in English, and a caller who wanted anything
+  else had to draw over it.
+
 # antibodyome 1.2.1
 
 * The page `view_plate()` writes now works on a phone. It had never been
