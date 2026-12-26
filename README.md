@@ -31,9 +31,11 @@ panels include an overlap and a target absent from the array.
 
 ## First analysis without patient data
 
-Install a binary with
-`install.packages("antibodyome", repos = "https://ahcm088.r-universe.dev")`,
-which needs no compiler on Windows or macOS, or build from source with
+Install with
+`install.packages("antibodyome", repos = "https://ahcm088.r-universe.dev")`.
+That universe builds binaries for R release, oldrel and devel; on an R older
+than those, add `type = "source"`, which costs nothing here because the
+package has no compiled code. You can also install from GitHub with
 `remotes::install_github("ahcm088/antibodyome")`, or from a local copy with
 `R CMD INSTALL .` at the package root, or use `pkgload::load_all()` in a
 development session. The example uses synthetic
